@@ -9,7 +9,7 @@ You can find the full API documentation [here](https://github.com/GEEKWALLETSRL/
 Install via Composer:
 
 ```bash
-composer require geekwalletsrl/arnipay-sdk
+composer require arnipay/sdk-php
 ```
 
 ## Quick Start (Recommended)

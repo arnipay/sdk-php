@@ -1,6 +1,11 @@
 {
-    "name": "geekwalletsrl/arnipay-sdk",
+    "name": "arnipay/sdk-php",
     "description": "SDK for integrating with the Arnipay payment processing system",
+    "homepage": "https://github.com/arnipay/sdk-php",
+    "support": {
+        "issues": "https://github.com/arnipay/sdk-php/issues",
+        "source": "https://github.com/arnipay/sdk-php"
+    },
     "type": "library",
     "require": {
         "php": ">=7.4",
