@@ -33,7 +33,6 @@ try {
         ->reference('ORDER-123')
         ->description('Two large pizzas')
         ->redirect('https://site.com/thanks', 'https://site.com/oops')
-        ->allow(['qr', 'card']) // Optional: restrict payment methods
         ->createUrl();
         
     echo "Pay here: " . $url;
@@ -64,6 +63,8 @@ try {
     http_response_code(400);
 }
 ```
+
+By default, payment links show every method enabled for your account. You can optionally restrict methods with `->allow(['qr', 'card'])` on the builder; omit it unless you need a fixed list, so new Arnipay methods appear without a code change.
 
 ## Advanced Usage (Service Pattern)
 
@@ -101,7 +102,6 @@ try {
         'Premium Subscription', // title
         '1 year access to all premium content', // description
         [
-            'payment_methods' => ['qr', 'tigo'],
             'reference' => 'SUB-' . date('Y'),
             'approved_redirection_url' => 'https://example.com/success',
             'failed_redirection_url' => 'https://example.com/failed'
@@ -117,6 +117,8 @@ try {
     }
 }
 ```
+
+You can pass `'payment_methods' => ['qr', 'tigo']` in the options array to limit which methods are offered; leave it out to expose all enabled methods (recommended).
 
 ### Getting a Specific Payment Link
 
