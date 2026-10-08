@@ -2,7 +2,7 @@
 
 This SDK provides a simple and easy-to-use interface for integrating with our payment processing system.
 
-You can find the full API documentation [here](https://github.com/GEEKWALLETSRL/arnipay-api).
+You can find the full API documentation [here](https://github.com/arnipay/gateway-documentation).
 
 ## Installation
 
