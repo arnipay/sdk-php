@@ -86,9 +86,6 @@ $client = new Client(
 
 // Sandbox (same host the third constructor argument selects):
 // $client->setBaseUrl('https://sandbox.arnipay.com.py/api/v1');
-
-// For local development:
-// $client->setBaseUrl('http://arnipay.local/api/v1', false);
 ```
 
 ### Creating a Payment Link
