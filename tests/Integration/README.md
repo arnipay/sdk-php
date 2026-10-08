@@ -13,7 +13,7 @@ This directory contains integration tests for the Arnipay that require a running
 2. Fill in the required environment variables:
    - `CLIENT_ID`: Your API client ID
    - `PRIVATE_KEY`: Your API private key
-   - `API_BASE_URL`: URL of the API server (e.g. http://localhost/api/v1)
+   - `API_BASE_URL`: URL of the API server (e.g. https://sandbox.arnipay.com.py/api/v1)
    - `WEBHOOK_SECRET`: Secret used for webhook validation
 
 ## Running Integration Tests

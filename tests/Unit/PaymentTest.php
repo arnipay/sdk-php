@@ -84,7 +84,8 @@ class PaymentTest extends TestCase
                 'expiration_date' => null,
                 'created_at' => '2023-01-01T00:00:00Z',
                 'updated_at' => '2023-01-01T00:00:00Z',
-                'is_paid' => false
+                'is_paid' => false,
+                'status' => null
             ]
         ];
 
@@ -100,6 +101,7 @@ class PaymentTest extends TestCase
         $this->assertArrayHasKey('title', $result);
         $this->assertArrayHasKey('price', $result);
         $this->assertArrayHasKey('is_paid', $result);
+        $this->assertArrayHasKey('status', $result);
 
         $this->assertEquals($this->testLinkId, $result['id']);
         $this->assertEquals(150000, $result['price']);
@@ -122,6 +124,7 @@ class PaymentTest extends TestCase
                     'payment_methods' => ['qr', 'tigo'],
                     'reference' => 'TEST-REF-123',
                     'is_paid' => false,
+                    'status' => null,
                     'created_at' => '2023-01-01T00:00:00Z'
                 ]
             ]
@@ -140,6 +143,7 @@ class PaymentTest extends TestCase
         $this->assertArrayHasKey('title', $result[0]);
         $this->assertArrayHasKey('price', $result[0]);
         $this->assertArrayHasKey('is_paid', $result[0]);
+        $this->assertArrayHasKey('status', $result[0]);
     }
 
     /**

@@ -25,7 +25,7 @@ class Arnipay
         $this->client = new Client($clientId, $privateKey);
 
         if ($isSandbox) {
-            $this->client->setBaseUrl(Client::SANDBOX_BASE_URL, false);
+            $this->client->setBaseUrl(Client::SANDBOX_BASE_URL);
         }
     }
 

@@ -238,4 +238,19 @@ class WebhookTest extends TestCase
 
         $this->webhook->processEvent($method, $requestUri, $timestamp, $clientId, $payload, $signature);
     }
+
+    public function testRefundEventsAreNotPaid()
+    {
+        foreach (['payment.refunded' => 'refunded', 'payment.refund_pending' => 'pending_refund'] as $event => $status) {
+            $result = new WebhookEvent([
+                'event' => $event,
+                'timestamp' => '2023-01-01T00:00:00Z',
+                'data' => ['status' => $status, 'amount' => 150000],
+            ]);
+
+            $this->assertFalse($result->isPaid());
+            $this->assertSame($event, $result->getType());
+            $this->assertSame($status, $result->get('status'));
+        }
+    }
 }

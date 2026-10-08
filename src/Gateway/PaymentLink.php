@@ -48,7 +48,11 @@ class PaymentLink
     }
 
     /**
-     * Get a specific payment link by ID
+     * Get a specific payment link by ID.
+     *
+     * `is_paid` is true only while a payment is still paid. `status` is the
+     * latest payment status (`paid`, `refunded`, `auto_refunded`, `pending_refund`, …)
+     * or null when the link has no payment. After a refund, `is_paid` is false.
      *
      * @param string $id Payment link ID
      * @return array Payment link data
@@ -62,7 +66,9 @@ class PaymentLink
     }
 
     /**
-     * Get a list of all payment links
+     * Get a list of all payment links.
+     *
+     * Each item includes `is_paid` and `status` (same meaning as {@see get()}).
      *
      * @return array List of payment links
      * @throws GatewayException

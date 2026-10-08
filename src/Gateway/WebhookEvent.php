@@ -25,7 +25,8 @@ class WebhookEvent implements ArrayAccess
     }
 
     /**
-     * True when event is payment.completed
+     * True only for payment.completed.
+     * A refund is payment.refunded or payment.refund_pending, not a collected payment.
      */
     public function isPaid(): bool
     {

@@ -22,7 +22,7 @@ require 'vendor/autoload.php';
 use Arnipay\Arnipay;
 
 // 1. Setup
-// The third argument 'true' enables Sandbox mode automatically.
+// The third argument 'true' uses the sandbox at https://sandbox.arnipay.com.py/api/v1
 $arni = new Arnipay('CLIENT_ID', 'PRIVATE_KEY', true);
 
 // 2. Create Payment Link
@@ -84,8 +84,8 @@ $client = new Client(
     'your-private-key'
 );
 
-// For sandbox:
-// $client->setBaseUrl('https://sandbox.arnipay.com.py/api/v1', false);
+// Sandbox (same host the third constructor argument selects):
+// $client->setBaseUrl('https://sandbox.arnipay.com.py/api/v1');
 
 // For local development:
 // $client->setBaseUrl('http://arnipay.local/api/v1', false);
@@ -132,6 +132,9 @@ try {
     echo "Title: " . $link['title'] . "\n";
     echo "Price: " . $link['price'] . "\n";
     echo "Is Paid: " . ($link['is_paid'] ? 'Yes' : 'No') . "\n";
+    // Latest payment status, or null if nobody has paid yet.
+    // After a refund, is_paid is false and status is "refunded" or "auto_refunded".
+    echo "Status: " . ($link['status'] ?? 'none') . "\n";
 } catch (Arnipay\Exception\GatewayException $e) {
     echo "Error: " . $e->getMessage() . "\n";
 }
@@ -200,12 +203,13 @@ try {
             // Handle pending payment
             break;
 
-        case 'pending_refund':
-            // Handle out-of-stock condition detected
+        case 'payment.refund_pending':
+            // Refund started and not finished. data.status is pending_refund.
             break;
 
-        case 'auto_refunded':
-            // Handle successful automatic refund
+        case 'payment.refunded':
+            // Refund finished. data.status is refunded (manual) or auto_refunded (system).
+            // isPaid() is false here.
             break;
     }
 
