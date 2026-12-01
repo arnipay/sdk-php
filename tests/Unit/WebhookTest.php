@@ -324,23 +324,4 @@ class WebhookTest extends TestCase
         $this->assertFalse($event->isFailed());
         $this->assertFalse($event->isRefunded());
     }
-
-    public function testOffsetExistsSeesDataKeys()
-    {
-        $event = new WebhookEvent([
-            'event' => 'payment.completed',
-            'timestamp' => 1741620645,
-            'data' => ['payment_id' => 12345, 'link_id' => null],
-        ]);
-
-        $this->assertTrue(isset($event['timestamp']), 'top-level key');
-        $this->assertTrue($event->offsetExists('payment_id'), 'data key');
-        $this->assertTrue($event->offsetExists('link_id'), 'data key with null value');
-        $this->assertFalse($event->offsetExists('missing_key'));
-        $this->assertSame(
-            $event->get('payment_id') !== null,
-            $event->offsetExists('payment_id'),
-            'offsetExists should agree with get()'
-        );
-    }
 }

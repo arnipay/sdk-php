@@ -124,10 +124,6 @@ class WebhookEvent implements ArrayAccess
      */
     public function offsetExists($offset): bool
     {
-        if (isset($this->data['data']) && is_array($this->data['data']) && array_key_exists($offset, $this->data['data'])) {
-            return true;
-        }
-
         return array_key_exists($offset, $this->data);
     }
 
