@@ -4,8 +4,35 @@ namespace Arnipay\Gateway;
 
 use ArrayAccess;
 
+/**
+ * Webhook payload delivered by the gateway.
+ *
+ * Shape (all fields inside `data` may be null where noted in the README):
+ * {
+ *   "event": "payment.completed",
+ *   "data": {
+ *     "id": 12345, "payment_id": 12345, "link_id": "uuid-or-null",
+ *     "amount": 150000, "status": "paid", "payment_method": "qr",
+ *     "payment_date": "2025-03-10T15:30:40.000000Z" | null,
+ *     "reference": "ORDER-1001" | null
+ *   },
+ *   "timestamp": 1741620645,   // Unix time, integer
+ *   "commerce_id": 456
+ * }
+ */
 class WebhookEvent implements ArrayAccess
 {
+    public const COMPLETED = 'payment.completed';
+    public const PENDING = 'payment.pending';
+    public const FAILED = 'payment.failed';
+    public const CANCELLED = 'payment.cancelled';
+    public const EXPIRED = 'payment.expired';
+    public const VOIDED = 'payment.voided';
+    public const VOID_PENDING = 'payment.void_pending';
+    public const CHARGEBACK_PENDING = 'payment.chargeback_pending';
+    public const REFUNDED = 'payment.refunded';
+    public const REFUND_PENDING = 'payment.refund_pending';
+
     /**
      * @var array
      */
@@ -30,7 +57,26 @@ class WebhookEvent implements ArrayAccess
      */
     public function isPaid(): bool
     {
-        return $this->getType() === 'payment.completed';
+        return $this->getType() === self::COMPLETED;
+    }
+
+    /**
+     * True for payment.failed, payment.cancelled and payment.expired.
+     * These are final for that attempt only: the shopper may retry the same
+     * payment link, which produces a new payment with its own events.
+     */
+    public function isFailed(): bool
+    {
+        return in_array($this->getType(), [self::FAILED, self::CANCELLED, self::EXPIRED], true);
+    }
+
+    /**
+     * True only for payment.refunded (refund finished).
+     * payment.refund_pending is not included: the refund has not completed yet.
+     */
+    public function isRefunded(): bool
+    {
+        return $this->getType() === self::REFUNDED;
     }
 
     /**
@@ -70,8 +116,18 @@ class WebhookEvent implements ArrayAccess
         return $this->data;
     }
 
+    /**
+     * Mirrors get(): a key counts as present if it is in data or at the top level.
+     *
+     * @param mixed $offset
+     * @return bool
+     */
     public function offsetExists($offset): bool
     {
+        if (isset($this->data['data']) && is_array($this->data['data']) && array_key_exists($offset, $this->data['data'])) {
+            return true;
+        }
+
         return array_key_exists($offset, $this->data);
     }
 

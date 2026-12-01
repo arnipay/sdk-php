@@ -55,6 +55,11 @@ try {
         if ($event->isPaid()) {
             // $event->reference corresponds to the reference you set above
             Order::complete($event->reference);
+        } elseif ($event->isFailed()) {
+            // payment.failed, payment.cancelled or payment.expired: this attempt is over,
+            // but the shopper can still pay the same link again.
+        } elseif ($event->isRefunded()) {
+            // payment.refunded: refund finished. isPaid() is false here.
         }
     });
     
@@ -76,6 +81,7 @@ For more control, you can use the underlying services directly.
 use Arnipay\Gateway\Client;
 use Arnipay\Gateway\PaymentLink;
 use Arnipay\Gateway\Webhook;
+use Arnipay\Gateway\WebhookEvent;
 use Arnipay\Gateway\Transaction;
 
 // Initialize the client
@@ -173,6 +179,52 @@ try {
 }
 ```
 
+### Webhook Events
+
+Every webhook has the same shape. `data.status` is the payment status; `event` is derived from it.
+
+```json
+{
+  "event": "payment.completed",
+  "data": {
+    "id": 12345,
+    "payment_id": 12345,
+    "link_id": "550e8400-e29b-41d4-a716-446655440000",
+    "amount": 150000,
+    "status": "paid",
+    "payment_method": "qr",
+    "payment_date": "2025-03-10T15:30:40.000000Z",
+    "reference": "ORDER-1001"
+  },
+  "timestamp": 1741620645,
+  "commerce_id": 456
+}
+```
+
+- `timestamp` is a Unix integer (seconds).
+- `link_id`, `payment_date` and `reference` can be `null`.
+
+| Event constant (`WebhookEvent::…`) | Event string | `data.status` | Meaning |
+|---|---|---|---|
+| `COMPLETED` | `payment.completed` | `paid` | Payment collected. The only event where `isPaid()` is true. |
+| `PENDING` | `payment.pending` | `created`, `pending` | Payment created, waiting for the shopper. |
+| `FAILED` | `payment.failed` | `failed` | Attempt failed. Final for that attempt; the link can be paid again, which creates a new payment. |
+| `CANCELLED` | `payment.cancelled` | `cancelled` | Attempt cancelled. Final for that attempt. |
+| `EXPIRED` | `payment.expired` | `expired` | Attempt expired. Final for that attempt. |
+| `VOIDED` | `payment.voided` | `voided` | Payment voided. |
+| `VOID_PENDING` | `payment.void_pending` | `pending_void` | Void requested, not finished. |
+| `CHARGEBACK_PENDING` | `payment.chargeback_pending` | `pending_chargeback` | Chargeback in progress. |
+| `REFUNDED` | `payment.refunded` | `refunded`, `auto_refunded` | Refund finished. `isRefunded()` is true, `isPaid()` is false. |
+| `REFUND_PENDING` | `payment.refund_pending` | `pending_refund` | Refund started, not finished. |
+
+Helpers on `WebhookEvent`:
+
+- `isPaid()`: `payment.completed` only.
+- `isFailed()`: `payment.failed`, `payment.cancelled` or `payment.expired`.
+- `isRefunded()`: `payment.refunded` only (not `payment.refund_pending`).
+
+Unknown event strings do not throw. Check `getType()` if you need to handle them.
+
 ### Handling Webhooks (Manual)
 
 The SDK exposes helpers so you do not have to wire superglobals manually:
@@ -192,19 +244,21 @@ try {
     }
 
     switch ($event->getType()) {
-        case 'payment.failed':
-            // Handle failed payment
+        case WebhookEvent::FAILED:
+        case WebhookEvent::CANCELLED:
+        case WebhookEvent::EXPIRED:
+            // Attempt is over. The shopper may pay the same link again.
             break;
 
-        case 'payment.pending':
+        case WebhookEvent::PENDING:
             // Handle pending payment
             break;
 
-        case 'payment.refund_pending':
+        case WebhookEvent::REFUND_PENDING:
             // Refund started and not finished. data.status is pending_refund.
             break;
 
-        case 'payment.refunded':
+        case WebhookEvent::REFUNDED:
             // Refund finished. data.status is refunded (manual) or auto_refunded (system).
             // isPaid() is false here.
             break;
