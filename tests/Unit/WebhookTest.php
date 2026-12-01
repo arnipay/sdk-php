@@ -253,4 +253,75 @@ class WebhookTest extends TestCase
             $this->assertSame($status, $result->get('status'));
         }
     }
+
+    /**
+     * @return array<string, array{0: string, 1: string, 2: string, 3: bool, 4: bool, 5: bool}>
+     */
+    public function webhookEventProvider(): array
+    {
+        return [
+            'completed' => [WebhookEvent::COMPLETED, 'payment.completed', 'paid', true, false, false],
+            'pending' => [WebhookEvent::PENDING, 'payment.pending', 'pending', false, false, false],
+            'failed' => [WebhookEvent::FAILED, 'payment.failed', 'failed', false, true, false],
+            'cancelled' => [WebhookEvent::CANCELLED, 'payment.cancelled', 'cancelled', false, true, false],
+            'expired' => [WebhookEvent::EXPIRED, 'payment.expired', 'expired', false, true, false],
+            'voided' => [WebhookEvent::VOIDED, 'payment.voided', 'voided', false, false, false],
+            'void_pending' => [WebhookEvent::VOID_PENDING, 'payment.void_pending', 'pending_void', false, false, false],
+            'chargeback_pending' => [WebhookEvent::CHARGEBACK_PENDING, 'payment.chargeback_pending', 'pending_chargeback', false, false, false],
+            'refunded' => [WebhookEvent::REFUNDED, 'payment.refunded', 'refunded', false, false, true],
+            'refund_pending' => [WebhookEvent::REFUND_PENDING, 'payment.refund_pending', 'pending_refund', false, false, false],
+        ];
+    }
+
+    /**
+     * @dataProvider webhookEventProvider
+     */
+    public function testEventConstantsAndHelpers(string $constant, string $eventName, string $status, bool $paid, bool $failed, bool $refunded)
+    {
+        $this->assertSame($eventName, $constant);
+
+        $event = new WebhookEvent([
+            'event' => $eventName,
+            'timestamp' => 1741620645,
+            'commerce_id' => 456,
+            'data' => [
+                'id' => 12345,
+                'payment_id' => 12345,
+                'link_id' => '550e8400-e29b-41d4-a716-446655440000',
+                'amount' => 150000,
+                'status' => $status,
+                'payment_method' => 'qr',
+                'payment_date' => null,
+                'reference' => 'ORDER-1001',
+            ],
+        ]);
+
+        $this->assertSame($eventName, $event->getType());
+        $this->assertSame($status, $event->get('status'));
+        $this->assertSame($paid, $event->isPaid());
+        $this->assertSame($failed, $event->isFailed());
+        $this->assertSame($refunded, $event->isRefunded());
+    }
+
+    public function testUnknownEventDoesNotThrow()
+    {
+        $method = 'POST';
+        $requestUri = '/webhook/test';
+        $timestamp = (string) time();
+        $clientId = 'demo-client';
+        $payload = json_encode([
+            'event' => 'payment.some_future_event',
+            'timestamp' => 1741620645,
+            'commerce_id' => 456,
+            'data' => ['id' => 1, 'payment_id' => 1, 'link_id' => null, 'amount' => 1, 'status' => 'future', 'payment_method' => 'qr', 'payment_date' => null, 'reference' => null],
+        ]);
+        $signature = $this->sign($method, $requestUri, $timestamp, $clientId, $payload);
+
+        $event = $this->webhook->processEvent($method, $requestUri, $timestamp, $clientId, $payload, $signature);
+
+        $this->assertSame('payment.some_future_event', $event->getType());
+        $this->assertFalse($event->isPaid());
+        $this->assertFalse($event->isFailed());
+        $this->assertFalse($event->isRefunded());
+    }
 }
